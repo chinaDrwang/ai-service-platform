@@ -319,7 +319,7 @@ with check (
   and exists (
     select 1 from public.service_requests r
     where r.id = request_id
-      and r.status in ('open','matched')
+      and r.status in ('open','matched','delivered')
       and (
         r.merchant_id = auth.uid()
         or exists (
