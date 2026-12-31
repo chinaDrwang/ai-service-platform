@@ -16,7 +16,7 @@ async function start(){
  var r=await sb.auth.getSession();session=r.data.session;
  if(!session){showLogin();return}
  await loadWorkspace();
- sb.auth.onAuthStateChange(async function(_e,s){session=s;if(!s){showLogin()}else{await loadWorkspace()}});
+ sb.auth.onAuthStateChange(function(_e,s){session=s;if(!s){showLogin()}else{setTimeout(function(){loadWorkspace()},0)}});
 }
 function showLogin(){$("#dashWelcome").textContent="请使用发布需求或申请入驻时的邮箱登录。";$("#dashContent").hidden=true;$("#dashMode").textContent="未登录";$("#dashMessage").innerHTML="你尚未登录。"+signInForm();$("#dashMessage").querySelector("#dashLogin").addEventListener("submit",async function(e){e.preventDefault();var d=Object.fromEntries(new FormData(e.target));var r=await sb.auth.signInWithOtp({email:d.email,options:{shouldCreateUser:true,data:{account_type:d.account_type}}});if(r.error){toast("发送失败："+r.error.message);return}note("登录链接已发送到 "+d.email+"，请检查邮箱并点击链接。")})}
 async function loadWorkspace(){
