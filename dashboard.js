@@ -42,7 +42,8 @@ async function loadMerchant(){
  var ids=requests.map(function(x){return x.id});
  var proposalsResult=await sb.from("proposals").select("*").in("request_id",ids).order("created_at",{ascending:true});
  var deliveriesResult=await sb.from("deliveries").select("*").in("request_id",ids).order("created_at",{ascending:false});
- var proposals=proposalsResult.data||[],deliveries=deliveriesResult.data||[];
+ var messagesResult=await sb.from("messages").select("*").in("request_id",ids).order("created_at",{ascending:true});
+ var proposals=proposalsResult.data||[],deliveries=deliveriesResult.data||[],messages=messagesResult.data||[];
  $("#merchantRequests").innerHTML=requests.map(function(task){
   var bids=proposals.filter(function(b){return b.request_id===task.id});
   var delivery=deliveries.find(function(d){return d.request_id===task.id});
@@ -50,6 +51,7 @@ async function loadMerchant(){
   var deliveryHtml=delivery?'<div class="form-note">交付链接：<a href="'+esc(delivery.file_url)+'" target="_blank" rel="noopener" style="color:#3979e8">打开作品 ↗</a><br>'+esc(delivery.note||"")+'<br>交付状态：'+esc(delivery.status)+(delivery.status==="submitted"&&task.status==="delivered"?'<br><button class="btn btn-primary btn-small" data-confirm="'+delivery.id+'">确认验收完成</button>':'')+'</div>':"";
   return '<article class="task-row" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><h3>'+esc(task.title)+'</h3><p>'+esc(task.shop_name)+' · '+esc(task.service_type)+' · '+esc(task.city||"")+'</p></div><span class="task-pill">'+esc(task.status)+'</span></div><div class="task-tags"><span>预算 '+money(task.budget_min)+'–'+money(task.budget_max)+'</span><span>'+esc(task.deadline)+'</span><span>'+new Date(task.created_at).toLocaleDateString("zh-CN")+'</span></div><div style="margin-top:13px"><strong style="font-size:11px">创作者报价（'+bids.length+'）</strong>'+bidHtml+deliveryHtml+messageMarkup(task.id,messages.filter(function(m){return m.request_id===task.id}),bids.length>0&&(task.status==='open'||task.status==='matched'))+'</div></article>'
  }).join("");
+ bindMessageForms($("#merchantRequests"));
  $("#merchantRequests").querySelectorAll("[data-choose]").forEach(function(b){b.addEventListener("click",async function(){if(!confirm("确认选择这位创作者？其他未选报价将关闭。"))return;var r=await sb.rpc("choose_proposal",{p_request_id:b.dataset.request,p_proposal_id:b.dataset.choose});if(r.error){toast("操作失败："+r.error.message);return}toast("已选定创作者，需求进入制作阶段。");await loadMerchant()})});
  $("#merchantRequests").querySelectorAll("[data-confirm]").forEach(function(b){b.addEventListener("click",async function(){if(!confirm("确认作品符合约定并完成验收？"))return;var r=await sb.rpc("confirm_delivery",{p_delivery_id:b.dataset.confirm});if(r.error){toast("验收失败："+r.error.message);return}toast("订单已验收完成。");await loadMerchant()})});
 }
@@ -66,10 +68,13 @@ async function loadCreator(){
  var req=await sb.from("service_requests").select("id,title,shop_name,service_type,status").in("id",reqIds);
  var reqMap={};(req.data||[]).forEach(function(x){reqMap[x.id]=x});
  var del=await sb.from("deliveries").select("*").eq("creator_id",session.user.id).in("request_id",reqIds);
+ var messagesResult=await sb.from("messages").select("*").in("request_id",reqIds).order("created_at",{ascending:true});
+ var messages=messagesResult.data||[];
  var delMap={};(del.data||[]).forEach(function(x){if(!delMap[x.request_id])delMap[x.request_id]=x});
  $("#creatorProposals").innerHTML=bids.map(function(b){var t=reqMap[b.request_id]||{},d=delMap[b.request_id];var deliveryForm=b.status==="selected"&&!d?'<form class="deliver-form" data-request="'+b.request_id+'"><div class="field"><label>作品交付链接 *</label><input name="file_url" type="url" required placeholder="https://..."></div><div class="field"><label>交付说明</label><textarea name="note" placeholder="说明文件内容、格式和修改情况"></textarea></div><button class="form-submit blue">提交交付</button></form>':d?'<div class="form-note">已提交作品：<a href="'+esc(d.file_url)+'" target="_blank" rel="noopener" style="color:#3979e8">查看交付 ↗</a><br>状态：'+esc(d.status)+'</div>':"";
  return '<article class="task-row" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px"><div><h3>'+esc(t.title||"需求")+'</h3><p>'+esc(t.shop_name||"社区商家")+' · '+esc(t.service_type||"")+'</p></div><span class="task-pill">'+esc(b.status)+'</span></div><div class="task-tags"><span>报价 '+money(b.price)+'</span><span>预计 '+b.delivery_days+' 天</span><span>需求状态 '+esc(t.status||"")+'</span></div><p style="margin-top:10px">'+esc(b.message)+'</p>'+deliveryForm+messageMarkup(b.request_id,messages.filter(function(m){return m.request_id===b.request_id}),b.status==='pending'||b.status==='selected')+'</article>'
  }).join("");
+ bindMessageForms($("#creatorProposals"));
  $("#creatorProposals").querySelectorAll(".deliver-form").forEach(function(form){form.addEventListener("submit",async function(e){e.preventDefault();var d=Object.fromEntries(new FormData(form));var r=await sb.from("deliveries").insert({request_id:form.dataset.request,creator_id:session.user.id,file_url:d.file_url,note:d.note});if(r.error){toast("提交失败："+r.error.message);return}toast("交付已提交，等待商家验收。");await loadCreator()})});
 }
 $("#dashSignOut").addEventListener("click",async function(){if(sb){await sb.auth.signOut()}location.href="index.html"});
