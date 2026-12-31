@@ -152,7 +152,7 @@ with check (public.is_platform_admin());
 drop policy if exists "service_requests_read_open_or_owner" on public.service_requests;
 create policy "service_requests_read_open_or_owner" on public.service_requests
 for select to anon, authenticated
-using (status = 'open' or merchant_id = auth.uid() or public.is_platform_admin());
+using (status = 'open' or merchant_id = auth.uid() or winning_creator_id = auth.uid() or public.is_platform_admin());
 
 drop policy if exists "service_requests_insert_merchant" on public.service_requests;
 create policy "service_requests_insert_merchant" on public.service_requests
