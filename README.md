@@ -9,7 +9,7 @@
 ## 项目文件
 
 - **index.html / styles.css / app.js**：主站、服务分类、需求大厅、发布需求、创作者申请和报价。
-- **dashboard.html / dashboard.js**：商家查看报价、选定创作者、验收作品；创作者查看报价并提交交付链接。
+- **dashboard.html / dashboard.js**：商家查看报价、选定创作者、通过站内消息沟通、验收作品；创作者查看报价、沟通并提交交付链接。
 - **admin.html / admin.js**：管理员审核创作者、巡检需求。
 - **config.js**：Supabase 公共客户端配置占位。
 - **supabase/schema.sql**：数据库表、RLS 权限策略、选定报价和验收函数。
