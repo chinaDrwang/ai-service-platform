@@ -287,3 +287,47 @@ grant execute on function public.confirm_delivery(uuid) to authenticated;
 -- 创作者审核示例：
 -- update public.creator_profiles set status='approved', reviewed_at=now()
 -- where user_id=(select id from auth.users where email='CREATOR_EMAIL');
+
+
+-- 订单站内沟通：仅需求发布者和该需求的有效报价创作者可查看或发送消息。
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.service_requests(id) on delete cascade,
+  sender_id uuid not null references public.profiles(id) on delete restrict,
+  content text not null check (char_length(content) between 1 and 3000),
+  created_at timestamptz not null default now()
+);
+create index if not exists messages_request_created_idx on public.messages(request_id, created_at asc);
+alter table public.messages enable row level security;
+
+drop policy if exists "messages_read_participants" on public.messages;
+create policy "messages_read_participants" on public.messages
+for select to authenticated
+using (
+  sender_id = auth.uid()
+  or exists (select 1 from public.service_requests r where r.id = request_id and r.merchant_id = auth.uid())
+  or exists (select 1 from public.proposals p where p.request_id = messages.request_id and p.creator_id = auth.uid() and p.status in ('pending','selected'))
+  or public.is_platform_admin()
+);
+
+drop policy if exists "messages_insert_participants" on public.messages;
+create policy "messages_insert_participants" on public.messages
+for insert to authenticated
+with check (
+  sender_id = auth.uid()
+  and char_length(content) between 1 and 3000
+  and exists (
+    select 1 from public.service_requests r
+    where r.id = request_id
+      and r.status in ('open','matched')
+      and (
+        r.merchant_id = auth.uid()
+        or exists (
+          select 1 from public.proposals p
+          where p.request_id = r.id
+            and p.creator_id = auth.uid()
+            and p.status in ('pending','selected')
+        )
+      )
+  )
+);
