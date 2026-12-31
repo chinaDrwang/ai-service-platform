@@ -331,3 +331,40 @@ with check (
       )
   )
 );
+
+
+-- 中标创作者提交作品：插入交付记录并把需求状态同步更新为 delivered。
+create or replace function public.submit_delivery(p_request_id uuid, p_file_url text, p_note text default '')
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  req public.service_requests%rowtype;
+  new_delivery_id uuid;
+begin
+  if p_file_url is null or char_length(p_file_url) < 8 or char_length(p_file_url) > 2000 then
+    raise exception '请提供有效的作品链接';
+  end if;
+  if char_length(coalesce(p_note,'')) > 3000 then
+    raise exception '交付说明过长';
+  end if;
+  select * into req from public.service_requests
+  where id = p_request_id for update;
+  if not found or req.winning_creator_id <> auth.uid() then
+    raise exception '只有中标创作者可以提交交付';
+  end if;
+  if req.status <> 'matched' then
+    raise exception '当前订单不在待交付状态';
+  end if;
+  insert into public.deliveries(request_id,creator_id,file_url,note)
+  values (p_request_id,auth.uid(),p_file_url,coalesce(p_note,''))
+  returning id into new_delivery_id;
+  update public.service_requests set status='delivered', updated_at=now()
+  where id=p_request_id;
+  return new_delivery_id;
+end;
+$$;
+revoke all on function public.submit_delivery(uuid,text,text) from public;
+grant execute on function public.submit_delivery(uuid,text,text) to authenticated;
