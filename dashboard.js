@@ -75,7 +75,7 @@ async function loadCreator(){
  return '<article class="task-row" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px"><div><h3>'+esc(t.title||"需求")+'</h3><p>'+esc(t.shop_name||"社区商家")+' · '+esc(t.service_type||"")+'</p></div><span class="task-pill">'+esc(b.status)+'</span></div><div class="task-tags"><span>报价 '+money(b.price)+'</span><span>预计 '+b.delivery_days+' 天</span><span>需求状态 '+esc(t.status||"")+'</span></div><p style="margin-top:10px">'+esc(b.message)+'</p>'+deliveryForm+messageMarkup(b.request_id,messages.filter(function(m){return m.request_id===b.request_id}),b.status==='pending'||b.status==='selected')+'</article>'
  }).join("");
  bindMessageForms($("#creatorProposals"));
- $("#creatorProposals").querySelectorAll(".deliver-form").forEach(function(form){form.addEventListener("submit",async function(e){e.preventDefault();var d=Object.fromEntries(new FormData(form));var r=await sb.from("deliveries").insert({request_id:form.dataset.request,creator_id:session.user.id,file_url:d.file_url,note:d.note});if(r.error){toast("提交失败："+r.error.message);return}toast("交付已提交，等待商家验收。");await loadCreator()})});
+ $("#creatorProposals").querySelectorAll(".deliver-form").forEach(function(form){form.addEventListener("submit",async function(e){e.preventDefault();var d=Object.fromEntries(new FormData(form));var r=await sb.rpc("submit_delivery",{p_request_id:form.dataset.request,p_file_url:d.file_url,p_note:d.note});if(r.error){toast("提交失败："+r.error.message);return}toast("交付已提交，等待商家验收。");await loadCreator()})});
 }
 $("#dashSignOut").addEventListener("click",async function(){if(sb){await sb.auth.signOut()}location.href="index.html"});
 start().catch(function(e){console.error(e);note("工作台加载失败，请刷新页面重试。")});
