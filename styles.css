@@ -16,3 +16,16 @@
 .empty-state{padding:24px 12px;text-align:center;background:#fff;border:1px dashed #d9e0eb;border-radius:12px;color:#8993a4;font-size:10px;line-height:1.7}
 button:disabled{opacity:.45;cursor:not-allowed;transform:none!important;box-shadow:none!important}
 @media(max-width:650px){.stats{grid-template-columns:repeat(2,1fr)}.panel{padding:12px}.data-row{align-items:flex-start;flex-direction:column}.data-actions{justify-content:flex-start}.panel-title{align-items:flex-start}}
+
+.message-thread{margin-top:14px;padding:11px;border-radius:10px;background:#f6f8fb}
+.message-thread>strong{font-size:10px;display:block;margin-bottom:7px}
+.message-empty{font-size:9px;color:#9aa3b1}
+.message-item{padding:7px 9px;margin:6px 0;background:#fff;border:1px solid #e9edf3;border-radius:9px;max-width:92%}
+.message-item.mine{margin-left:auto;background:#edf4ff;border-color:#dce8fc}
+.message-item small{font-size:8px;color:#97a0ae}
+.message-item p{font-size:10px;color:#4e5a6e;line-height:1.65;margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.message-form{display:flex;align-items:flex-end;gap:7px;margin-top:8px}
+.message-form textarea{height:39px;min-height:39px;flex:1;resize:vertical;padding:9px;border:1px solid #e0e5ed;background:white;border-radius:8px;font-size:10px}
+.message-form button{flex:0 0 auto}
+.deliver-form{margin-top:10px;padding:11px;border-radius:10px;background:#f5f8fc}
+@media(max-width:650px){.message-form{align-items:stretch;flex-direction:column}.message-form button{align-self:flex-start}.message-item{max-width:100%}}
